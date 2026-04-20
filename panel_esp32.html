@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel ESP32-CAM | Procesamiento de Imagen</title>
+  <style>
+    :root {
+      --bg-1: #0a1022;
+      --bg-2: #111a34;
+      --card: rgba(19, 28, 56, 0.78);
+      --card-border: rgba(138, 174, 255, 0.24);
+      --text: #eaf1ff;
+      --muted: #a8b6d8;
+      --accent: #65c3ff;
+      --accent-2: #7d8cff;
+      --ok: #76e0a0;
+      --warn: #ffd27d;
+      --danger: #ff8a8a;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, #1f3164 0%, transparent 38%),
+        radial-gradient(circle at 85% 18%, #1f3f73 0%, transparent 40%),
+        linear-gradient(140deg, var(--bg-1), var(--bg-2));
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 36px auto;
+      padding: 0 18px 30px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(34, 58, 118, 0.75), rgba(31, 111, 140, 0.52));
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.3rem, 2.4vw, 2rem);
+      letter-spacing: 0.2px;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #d7e4ff;
+      line-height: 1.45;
+    }
+
+    .ip-box {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .input, select {
+      width: 100%;
+      background: rgba(10, 16, 34, 0.7);
+      border: 1px solid rgba(151, 178, 248, 0.35);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      outline: none;
+    }
+
+    .input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(101, 195, 255, 0.2);
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: #071226;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      transition: transform .12s ease, filter .2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 130px;
+    }
+
+    .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn.outline {
+      color: var(--text);
+      background: rgba(14, 22, 45, 0.66);
+      border: 1px solid rgba(151, 178, 248, 0.35);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mode-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .status {
+      margin-top: 14px;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .status.ok {
+      color: #dffff0;
+      background: rgba(16, 58, 43, 0.48);
+      border-color: rgba(118, 224, 160, 0.45);
+    }
+
+    .status.warn {
+      color: #fff2da;
+      background: rgba(66, 50, 20, 0.45);
+      border-color: rgba(255, 210, 125, 0.45);
+    }
+
+    .status.err {
+      color: #ffe5e5;
+      background: rgba(76, 24, 24, 0.5);
+      border-color: rgba(255, 138, 138, 0.45);
+    }
+
+    .live-box {
+      margin-top: 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(151, 178, 248, 0.35);
+      background: rgba(10, 16, 34, 0.62);
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .live-box img {
+      width: 100%;
+      height: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .live-placeholder {
+      color: var(--muted);
+      text-align: center;
+      padding: 22px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .ip-box { grid-template-columns: 1fr; }
+      .btn { width: 100%; }
+      .mode-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>Panel Gráfico · ESP32-CAM</h1>
+
+      <div class="ip-box">
+        <input id="baseUrl" class="input" value="http://192.168.100.20" placeholder="http://192.168.100.20" />
+        <button class="btn" onclick="saveUrl()">Guardar IP</button>
+        <button class="btn outline" onclick="openPath('/')">Abrir panel nativo</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h3>Accesos rápidos</h3>
+        <div class="actions">
+          <button class="btn" onclick="openStream()">Ver stream</button>
+          <button class="btn" onclick="startLiveView()">Ver aquí en vivo</button>
+          <button class="btn outline" onclick="stopLiveView()">Detener vivo</button>
+          <button class="btn outline" onclick="openPath('/capture')">Captura JPG</button>
+          <button class="btn outline" onclick="openPath('/status')">Estado JSON</button>
+          <button class="btn outline" onclick="openPath('/control')">Control</button>
+        </div>
+        <div id="liveBox" class="live-box">
+          <div id="livePlaceholder" class="live-placeholder">Pulsa "Ver aquí en vivo" para iniciar el stream.</div>
+          <img id="liveStream" alt="Stream en vivo ESP32-CAM" style="display:none;" />
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Procesamiento de imagen (img_mode)</h3>
+
+        <div class="mode-row">
+          <select id="modeSelect">
+            <option value="0">0 - Original</option>
+            <option value="1">1 - Escala de grises</option>
+            <option value="3">3 - Umbral Otsu</option>
+            <option value="4">4 - Gaussiano</option>
+            <option value="5">5 - Mediana</option>
+            <option value="7">7 - Sobel manual</option>
+            <option value="8">8 - Sobel X</option>
+            <option value="9">9 - Sobel Y</option>
+            <option value="10">10 - Laplaciano</option>
+            <option value="12">12 - Erosión</option>
+            <option value="13">13 - Dilatación</option>
+            <option value="14">14 - Apertura</option>
+            <option value="15">15 - Cierre</option>
+            <option value="16">16 - Ecualización Hist</option>
+            <option value="18">18 - Rotar 90°</option>
+            <option value="19">19 - Flip horizontal</option>
+          </select>
+          <button class="btn" onclick="setMode()">Aplicar modo</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Detección facial</h3>
+        <div class="actions">
+          <button class="btn" onclick="setControl('face_detect', 1)">Activar</button>
+          <button class="btn outline" onclick="setControl('face_detect', 0)">Desactivar</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Comprobación de estado</h3>
+        <div class="actions">
+          <button class="btn" onclick="readStatus()">Leer estado</button>
+        </div>
+        <div id="statusBox" class="status warn">Aún no se ha consultado el estado.</div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    const key = 'esp32-base-url';
+
+    function normalizeBaseUrl(url) {
+      const cleaned = url.trim().replace(/\/+$/, '');
+      return cleaned || 'http://192.168.100.20';
+    }
+
+    function getBaseUrl() {
+      const input = document.getElementById('baseUrl');
+      return normalizeBaseUrl(input.value);
+    }
+
+    function saveUrl() {
+      const base = getBaseUrl();
+      localStorage.setItem(key, base);
+      document.getElementById('baseUrl').value = base;
+      showStatus('IP guardada: ' + base, 'ok');
+    }
+
+    function openPath(path) {
+      const url = getBaseUrl() + path;
+      window.open(url, '_blank');
+    }
+
+    function getStreamUrl() {
+      const base = getBaseUrl();
+      try {
+        const u = new URL(base);
+        const currentPort = u.port ? parseInt(u.port, 10) : 80;
+        const streamPort = Number.isNaN(currentPort) ? 81 : currentPort + 1;
+        return `${u.protocol}//${u.hostname}:${streamPort}/stream`;
+      } catch (_) {
+        return base + ':81/stream';
+      }
+    }
+
+    function openStream() {
+      window.open(getStreamUrl(), '_blank');
+    }
+
+    function startLiveView() {
+      const live = document.getElementById('liveStream');
+      const placeholder = document.getElementById('livePlaceholder');
+      const streamUrl = getStreamUrl();
+      live.onerror = () => {
+        showStatus('No se pudo abrir el stream en vivo. Verifica IP/red/puerto 81.', 'err');
+      };
+      live.onload = () => {
+        showStatus('Stream en vivo activo: ' + streamUrl, 'ok');
+      };
+      live.src = streamUrl + '?t=' + Date.now();
+      live.style.display = 'block';
+      placeholder.style.display = 'none';
+    }
+
+    function stopLiveView() {
+      const live = document.getElementById('liveStream');
+      const placeholder = document.getElementById('livePlaceholder');
+      live.removeAttribute('src');
+      live.style.display = 'none';
+      placeholder.style.display = 'block';
+      showStatus('Stream detenido.', 'warn');
+    }
+
+    async function setControl(variable, value) {
+      const url = `${getBaseUrl()}/control?var=${encodeURIComponent(variable)}&val=${encodeURIComponent(value)}`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        showStatus(`OK: ${variable} = ${value}`, 'ok');
+      } catch (err) {
+        showStatus('Error enviando control: ' + err.message, 'err');
+      }
+    }
+
+    async function setMode() {
+      const mode = document.getElementById('modeSelect').value;
+      await setControl('img_mode', mode);
+    }
+
+    async function readStatus() {
+      const url = `${getBaseUrl()}/status`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        showStatus(text, 'ok');
+      } catch (err) {
+        showStatus('No se pudo leer /status: ' + err.message, 'err');
+      }
+    }
+
+    function showStatus(msg, kind) {
+      const box = document.getElementById('statusBox');
+      box.className = 'status ' + (kind || 'warn');
+      box.textContent = msg;
+    }
+
+    (function init() {
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        document.getElementById('baseUrl').value = saved;
+      }
+    })();
+  </script>
+</body>
+</html>
